@@ -7,6 +7,7 @@ pygame.init()
 displaySurface = pygame.display.set_mode((WIDTH,HEIGHT))
 clock = pygame.time.Clock()
 pygame.display.set_caption("title")
+FPS = 60
 
 class Player:
 	def __init__(self):
@@ -19,13 +20,15 @@ class Player:
 		self._y = HEIGHT/2
 		self._speed = 8
 		self._radius = 8
+		self._timeAwayFromTree_frames = 0
 		self._lightLevels = [
 			"lightsteelblue1",
 			"lightsteelblue3",
 			"lightsteelblue4",
 			"lightskyblue4"
 		]
-		self._currentLightLevel = self._lightLevels[0]
+		self._currentLightLevel = 0
+		self._priorLightLevelSwitchTime = 0
 	# === PROPERTIES===
 	@property
 	def x(self):
@@ -34,8 +37,14 @@ class Player:
 	def y(self):
 		return self._y
 	@property
-	def radius(self): # so collision things can read the radius without permission to change it
+	def radius(self): 
+		"""
+		exists collision things can read the radius without permission to change it
+		"""
 		return self._radius
+	@property
+	def timeAwayFromTree(self):
+		return self._timeAwayFromTree_frames // FPS
 	# === SETTERS ===
 	# setters set the x and y but only allow positions within the displaySurface
 	@x.setter
@@ -46,6 +55,10 @@ class Player:
 		self._y = max(0,min(other,HEIGHT))
 	# === OTHER METHODS ===
 	def update(self):
+		self.positionUpdate()
+		self.lightLevelUpdate()
+
+	def positionUpdate(self):
 		"""
 		updates the players position using pygame.key.get_pressed to check what keys are being pressed
 		"""
@@ -61,8 +74,17 @@ class Player:
 		if keys[pygame.K_DOWN]:
 			self.y += self._speed
 
+	def lightLevelUpdate(self):
+		self._timeAwayFromTree_frames += 1
+		print(self.timeAwayFromTree)
+		if self.timeAwayFromTree >= self._priorLightLevelSwitchTime + 10:
+			self._currentLightLevel += 1
+			self._priorLightLevelSwitchTime = self.timeAwayFromTree
+		# TODO: make it so player gets reset to center and light goes to max when player dies
+
 	def draw(self, displaySurface):
-		pygame.draw.circle(displaySurface, self._currentLightLevel , (self.x, self.y), self._radius)
+		colour = self._lightLevels[self._currentLightLevel]
+		pygame.draw.circle(displaySurface, colour , (self.x, self.y), self._radius)
 
 player = Player()
 def main():
@@ -75,7 +97,7 @@ def main():
 		player.update()
 		player.draw(displaySurface)
 		pygame.display.flip()
-		clock.tick(60)
+		clock.tick(FPS)
 	pygame.quit()
 
 main()
