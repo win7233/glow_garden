@@ -29,6 +29,7 @@ class Player:
 		]
 		self._currentLightLevel = 0
 		self._priorLightLevelSwitchTime = 0
+		self._lightChangeDelay = 10
 	# === PROPERTIES===
 	@property
 	def x(self):
@@ -77,12 +78,24 @@ class Player:
 	def lightLevelUpdate(self):
 		self._timeAwayFromTree_frames += 1
 		print(self.timeAwayFromTree)
-		if self.timeAwayFromTree >= self._priorLightLevelSwitchTime + 10:
+		# if the current light level is the last one in the list
+		if self._lightLevels[self._currentLightLevel] == self._lightLevels[-1]:
+			# reset everything
+			self._priorLightLevelSwitchTime = 10
+			self._currentLightLevel = 0
+			self._timeAwayFromTree_frames = 0
+			self._x = WIDTH/2
+			self._y = HEIGHT/2
+		# if its been longer than or exactly self._lightChangeDelay seconds since the players last light change
+		if self.timeAwayFromTree >= self._priorLightLevelSwitchTime + self._lightChangeDelay:
+			# move the current light level down the list
 			self._currentLightLevel += 1
+			# set the prior switch time to now, so this happens again in self._lightChangeDelay seconds
 			self._priorLightLevelSwitchTime = self.timeAwayFromTree
-		# TODO: make it so player gets reset to center and light goes to max when player dies
+
 
 	def draw(self, displaySurface):
+		"""checks self._lightLevels for the correct colour to draw then draws a circle at the players position"""
 		colour = self._lightLevels[self._currentLightLevel]
 		pygame.draw.circle(displaySurface, colour , (self.x, self.y), self._radius)
 
